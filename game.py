@@ -9,7 +9,15 @@ from settings import (
     STATE_CHOICE,
     STATE_FAILED,
     STATE_DONE,
-    FINISH_CUSHION
+    FINISH_CUSHION,
+    SNOW_START_HEIGHT,
+    SNOW_INTERVAL,
+    SNOW_RECOVERY_TIME,
+    SNOW_SPEED,
+    SNOW_BASE_IMPACT,
+    SNOW_DISTANCE_FACTOR,
+    SNOW_MIN_T,
+    SNOW_MAX_T
 )
 
 
@@ -49,7 +57,13 @@ class Game:
         self.finish_cushion = 0
         self.fail_reason = ""
         self.fail_detail = ""
+
+
+        # snowfall data
         self.snowflakes = []
+        self.snow_timer = 0.0
+        self.snow_spawned = 0
+        self.recovery_timer = 0.0
 
         # decide which hand is faster randomly
         if random.choice([True, False]):
@@ -100,6 +114,10 @@ class Game:
             self.left_h += self.left_speed * dt
         if holding_j:
             self.right_h += self.right_speed * dt
+
+        # 3. update snowflakes
+        if self.current_rep > 3:
+            self._update_snowflake(dt)
 
         # 3. check time limit
         self.time_left -= dt
@@ -176,3 +194,55 @@ class Game:
         self.history.append(f"Set {self.current_set}: FAILED ({reason}, -{self.risk_score})")
         self.risk_score = 0
         self.state = STATE_FAILED
+
+    def _spawn_snowflake(self):
+        self.snow_spawned += 1
+        self.snow_timer = SNOW_INTERVAL[self.current_rep]
+        t = random.uniform(SNOW_MIN_T, SNOW_MAX_T)
+        self.snowflakes.append({"t": t, "h": SNOW_START_HEIGHT})
+
+    def _update_snowflake(self, dt):
+        snow_speed = SNOW_SPEED[self.current_rep]
+        for snowflake in self.snowflakes:
+            snowflake["h"] -= snow_speed * dt
+        if self.snow_spawned < REPS[self.current_rep - 1]["snow"]:
+            self.snow_timer -= dt
+        if self.snow_timer < 0:
+            self._spawn_snowflake()
+
+        for snowflake_index in range(len(self.snowflakes)-1, -1, -1):
+            if self._check_snow_collision(snowflake_index):
+                self._apply_snowflake_impact(snowflake_index)
+
+    def _check_snow_collision(self,snowflake_index:int):
+        pole_height=self.left_h+(self.right_h-self.left_h)*self.snowflakes[snowflake_index]["t"]
+        snowflake_height = self.snowflakes[snowflake_index]["h"]
+        if snowflake_height-5<pole_height<snowflake_height+5:
+            return True
+        return False
+
+    def _apply_snowflake_impact(self,snowflake_index:int):
+        h_distance=self.snowflakes[snowflake_index]["t"]-0.5
+        abs_h_distance=abs(self.snowflakes[snowflake_index]["t"]-0.5)
+        if abs_h_distance< 0.1:
+            self.left_h-=SNOW_BASE_IMPACT
+            self.right_h-=SNOW_BASE_IMPACT
+            self._height_protection()
+            return
+        v_down=((abs_h_distance*2)**0.5)*SNOW_DISTANCE_FACTOR
+        if h_distance>0:
+            self.right_h-=v_down
+        if h_distance<0:
+            self.left_h-=v_down
+
+        self._height_protection()
+
+        del self.snowflakes[snowflake_index]
+        self.snow_spawned-=1
+
+    def _height_protection(self):
+        if self.left_h<0:
+            self.left_h=0
+        if self.right_h<0:
+            self.right_h=0
+

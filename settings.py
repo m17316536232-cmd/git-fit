@@ -57,6 +57,31 @@ PANEL_BG = (17, 25, 43)
 PANEL_SIZE = (640, 320)
 OVERLAY_ALPHA = 170
 
+# snowfall settings
+SNOW_START_HEIGHT = 130.0
+
+SNOW_SPEED = {
+    4: 65.0,
+    5: 75.0,
+}
+
+SNOW_INTERVAL = {
+    4: 0.65,
+    5: 0.40,
+}
+
+SNOW_BASE_IMPACT = 1.0
+SNOW_DISTANCE_FACTOR = 8.0
+SNOW_RECOVERY_TIME = 0.35
+
+# snowflake appearance
+SNOW_RADIUS = 10
+SNOW_LINE_WIDTH = 3
+
+# horizontal spawn range
+SNOW_MIN_T = 0.06
+SNOW_MAX_T = 0.94
+
 #
 REPS = [
     {"weight": 40, "fast": 45, "slow": 45, "min_h": 70, "max_h": 95, "max_diff": 30, "end_diff": 15, "time": 5.0,

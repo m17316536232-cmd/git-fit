@@ -14,11 +14,9 @@ from settings import (
     RIGHT_BAR_X,
     BARBELL_LEFT_X,
     BARBELL_RIGHT_X,
-    LEFT_HEIGHT_X,
-    RIGHT_HEIGHT_X,
-    HEIGHT_Y, TEXT_COLOR,
+    HEIGHT_Y,
+    TEXT_COLOR,
     WIDTH,
-    HEIGHT,
     TOTAL_SETS,
     TOTAL_REPS,
     RISK_COLOR,
@@ -37,6 +35,9 @@ from settings import (
     STATE_CHOICE,
     STATE_FAILED,
     STATE_DONE,
+    SNOW_COLOR,
+    SNOW_RADIUS,
+    SNOW_LINE_WIDTH,
 )
 
 
@@ -86,6 +87,9 @@ class Renderer:
         # draw progress bars
         self._draw_progress_bar(self.progress_bar_left, game.left_h, game.cfg)
         self._draw_progress_bar(self.progress_bar_right, game.right_h, game.cfg)
+
+        # draw snowflakes
+        self._draw_snow(game)
 
         # draw barbell
         self._draw_barbell(game.left_h, game.right_h)
@@ -511,3 +515,39 @@ class Renderer:
             "[R] PLAY AGAIN",
             MUTED_COLOR
         )
+
+    def _draw_snowflake(self, x, y):
+        x, y = round(x), round(y)
+        radius = SNOW_RADIUS
+
+        directions = (
+            (0, radius),
+            (round(radius * 0.866), round(radius * 0.5)),
+            (round(radius * 0.866), -round(radius * 0.5)),
+        )
+
+        for dx, dy in directions:
+            pygame.draw.line(
+                self.screen,
+                SNOW_COLOR,
+                (x - dx, y - dy),
+                (x + dx, y + dy),
+                SNOW_LINE_WIDTH
+            )
+
+        pygame.draw.circle(
+            self.screen,
+            TEXT_COLOR,
+            (x, y),
+            3
+        )
+
+    def _draw_snow(self, game):
+        for flake in game.snowflakes:
+            x = BARBELL_LEFT_X + flake["t"] * (
+                    BARBELL_RIGHT_X - BARBELL_LEFT_X
+            )
+
+            y = self.height_to_y(flake["h"])
+
+            self._draw_snowflake(x, y)
