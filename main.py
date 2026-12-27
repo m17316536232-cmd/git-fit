@@ -1,20 +1,35 @@
 import pygame
-from pygame.time import Clock
+from settings import WIDTH, HEIGHT, FPS, TITLE
+from game import Game
+from renderer import Renderer
 
-pygame.init()
-pygame.display.set_caption("Git Fit")
-screen = pygame.display.set_mode((960, 640  ))
-clock = pygame.time.Clock()
 
-is_running = True
-while is_running:
-    events = pygame.event.get()
-    for event in events:
-        if event.type == pygame.QUIT:
-            is_running = False
+def main():
+    pygame.init()
+    screen = pygame.display.set_mode((WIDTH, HEIGHT))
+    pygame.display.set_caption(TITLE)
+    clock = pygame.time.Clock()
 
-    screen.fill((8, 12, 28))
-    pygame.display.flip()
-    clock.tick(60)
+    game = Game()
+    renderer = Renderer(screen)
+    running = True
 
-pygame.quit()
+    while running:
+        dt = clock.tick(FPS) / 1000
+
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                running = False
+            elif event.type == pygame.KEYDOWN:
+                game.handle_keydown(event.key)
+
+        keys = pygame.key.get_pressed()
+        game.update(dt, keys)
+        renderer.draw(game)
+
+    pygame.quit()
+
+
+
+
+main()
