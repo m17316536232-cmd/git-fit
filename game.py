@@ -9,6 +9,7 @@ from settings import (
     STATE_CHOICE,
     STATE_FAILED,
     STATE_DONE,
+    STATE_CHRISTMAS,
     FINISH_CUSHION,
     SNOW_START_HEIGHT,
     SNOW_INTERVAL,
@@ -92,8 +93,11 @@ class Game:
                 self.start_next_set()
 
         elif self.state == STATE_DONE:
-            if key in (pygame.K_r, pygame.K_SPACE):
-                self.reset_match()
+            if key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+                self.state = STATE_CHRISTMAS
+
+        elif self.state == STATE_CHRISTMAS and key == pygame.K_r:
+            self.reset_match()
 
     def update(self, dt, keys):
         """update game state every frame"""
@@ -221,24 +225,21 @@ class Game:
             return True
         return False
 
-    def _apply_snowflake_impact(self,snowflake_index:int):
-        h_distance=self.snowflakes[snowflake_index]["t"]-0.5
-        abs_h_distance=abs(self.snowflakes[snowflake_index]["t"]-0.5)
-        if abs_h_distance< 0.1:
-            self.left_h-=SNOW_BASE_IMPACT
-            self.right_h-=SNOW_BASE_IMPACT
-            self._height_protection()
-            return
-        v_down=((abs_h_distance*2)**0.5)*SNOW_DISTANCE_FACTOR
-        if h_distance>0:
-            self.right_h-=v_down
-        if h_distance<0:
-            self.left_h-=v_down
+    def _apply_snowflake_impact(self, snowflake_index: int):
+        flake = self.snowflakes.pop(snowflake_index)
+        self.snow_spawned -= 1
+        h_distance = flake["t"] - 0.5
+        if abs(h_distance) < 0.1:
+            self.left_h -= SNOW_BASE_IMPACT
+            self.right_h -= SNOW_BASE_IMPACT
+        else:
+            v_down = (abs(h_distance) * 2) ** 0.5 * SNOW_DISTANCE_FACTOR
+            if h_distance > 0:
+                self.right_h -= v_down
+            else:
+                self.left_h -= v_down
 
         self._height_protection()
-
-        del self.snowflakes[snowflake_index]
-        self.snow_spawned-=1
 
     def _height_protection(self):
         if self.left_h<0:

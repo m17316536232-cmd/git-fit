@@ -2,7 +2,7 @@
 WIDTH = 960
 HEIGHT = 640
 FPS = 60
-FINISH_CUSHION = 0.15
+FINISH_CUSHION = 0.20
 TITLE = "Git Fit"
 
 # color
@@ -61,13 +61,13 @@ OVERLAY_ALPHA = 170
 SNOW_START_HEIGHT = 130.0
 
 SNOW_SPEED = {
-    4: 65.0,
-    5: 75.0,
+    4: 48.75,
+    5: 56.25,
 }
 
 SNOW_INTERVAL = {
-    4: 0.65,
-    5: 0.40,
+    4: 0.87,
+    5: 0.53,
 }
 
 SNOW_BASE_IMPACT = 1.0
@@ -82,16 +82,23 @@ SNOW_LINE_WIDTH = 3
 SNOW_MIN_T = 0.06
 SNOW_MAX_T = 0.94
 
+# ending    finally done!!!!!
+STATE_CHRISTMAS = "christmas"
+
+CHRISTMAS_GOLD = (255, 213, 144)
+CHRISTMAS_TEXT_X = 525
+CHRISTMAS_FADE_TIME = 1.5
+
 #
 REPS = [
-    {"weight": 40, "fast": 45, "slow": 45, "min_h": 70, "max_h": 95, "max_diff": 30, "end_diff": 15, "time": 5.0,
+    {"weight": 40, "fast": 33.75, "slow": 33.75, "min_h": 70, "max_h": 95, "max_diff": 30, "end_diff": 15, "time": 6.7,
      "reward": 10, "snow": 0},
-    {"weight": 60, "fast": 50, "slow": 44, "min_h": 72, "max_h": 94, "max_diff": 26, "end_diff": 12, "time": 4.5,
+    {"weight": 60, "fast": 37.5, "slow": 33, "min_h": 72, "max_h": 94, "max_diff": 26, "end_diff": 12, "time": 6.0,
      "reward": 15, "snow": 0},
-    {"weight": 80, "fast": 54, "slow": 42, "min_h": 75, "max_h": 93, "max_diff": 22, "end_diff": 10, "time": 4.0,
+    {"weight": 80, "fast": 40.5, "slow": 31.5, "min_h": 75, "max_h": 93, "max_diff": 22, "end_diff": 10, "time": 5.3,
      "reward": 20, "snow": 0},
-    {"weight": 100, "fast": 52, "slow": 43, "min_h": 75, "max_h": 93, "max_diff": 24, "end_diff": 10, "time": 4.5,
+    {"weight": 100, "fast": 39, "slow": 32.25, "min_h": 75, "max_h": 93, "max_diff": 24, "end_diff": 10, "time": 6.0,
      "reward": 25, "snow": 2},
-    {"weight": 120, "fast": 54, "slow": 41, "min_h": 78, "max_h": 92, "max_diff": 22, "end_diff": 8, "time": 4.5,
+    {"weight": 120, "fast": 40.5, "slow": 30.75, "min_h": 78, "max_h": 92, "max_diff": 22, "end_diff": 8, "time": 6.0,
      "reward": 30, "snow": 4},
 ]

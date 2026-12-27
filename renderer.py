@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pygame
 from settings import (
     BG_COLOR,
@@ -35,6 +37,8 @@ from settings import (
     STATE_CHOICE,
     STATE_FAILED,
     STATE_DONE,
+    STATE_CHRISTMAS,
+    CHRISTMAS_TEXT_X,
     SNOW_COLOR,
     SNOW_RADIUS,
     SNOW_LINE_WIDTH,
@@ -78,6 +82,12 @@ class Renderer:
         self.overlay.fill((0, 0, 0))
         self.overlay.set_alpha(OVERLAY_ALPHA)
 
+        image_path = Path(__file__).resolve().parent / "assets" / "christmas_tree.jpg"
+        tree = pygame.image.load(image_path).convert()
+        height = screen.get_height()
+        width = round(height * tree.get_width() / tree.get_height())
+        self.tree_image = pygame.transform.smoothscale(tree, (width, height))
+
     def height_to_y(self, h):
         return BAR_BOTTOM - BAR_H * (h / 100.0)
 
@@ -97,7 +107,6 @@ class Renderer:
         # hud
         self._draw_hud(game)
 
-
         # state
         if game.state == STATE_READY:
             self._draw_ready()
@@ -109,6 +118,8 @@ class Renderer:
             self._draw_failure(game)
         elif game.state == STATE_DONE:
             self._draw_results(game)
+        elif game.state == STATE_CHRISTMAS:
+            self._draw_christmas()
 
         pygame.display.flip()
 
@@ -332,7 +343,7 @@ class Renderer:
             self._draw_lifting_hint("KEEP LIFTING",TEXT_COLOR)
 
 
-    def _draw_panel(self, title, color):
+    def _draw_panel(self, title, color, *, border=True):
         # dark overlay
         self.screen.blit(self.overlay, (0, 0))
 
@@ -347,13 +358,8 @@ class Renderer:
             panel,
         )
 
-        # Border
-        pygame.draw.rect(
-            self.screen,
-            color,
-            panel,
-            2,
-        )
+        if border:
+            pygame.draw.rect(self.screen, color, panel, 2)
 
         # Title
         self._draw_text(
@@ -427,7 +433,8 @@ class Renderer:
     def _draw_failure(self, game):
         panel = self._draw_panel(
             game.fail_reason,
-            DANGER_COLOR
+            DANGER_COLOR,
+            border=False,
         )
 
         self._draw_text(
@@ -504,17 +511,33 @@ class Renderer:
         )
 
         self._draw_text(
-            (MID_X, 500),
-            "MERRY CHRISTMAS!",
-            TARGET_COLOR,
-            font=self.font_large
+            (MID_X, 495),
+            "Ready to push your gains?",
+            TEXT_COLOR,
+            font=self.font_medium
         )
 
-        self._draw_text(
+        self._draw_button(
             (MID_X, 565),
-            "[R] PLAY AGAIN",
-            MUTED_COLOR
+            "[ENTER] GIT PUSH",
+            TARGET_COLOR
         )
+
+    def _draw_christmas(self):
+        self.screen.fill(BG_COLOR)
+        self.screen.blit(self.tree_image, (0, 0))
+        text = self._draw_text
+        x = CHRISTMAS_TEXT_X
+        right = WIDTH - 45
+
+        for y in (94, 548):
+            pygame.draw.line(self.screen, HUD_LINE, (x, y), (right, y), 1)
+
+        text((x, 62), "GIT FIT", TARGET_COLOR, "midleft", self.font_medium)
+        text((right, 62), "25 DEC 2026", MUTED_COLOR, "midright")
+        text((x, 286), "$ git push origin christmas", MUTED_COLOR, "midleft")
+        text((x, 339), "Gift delivered!", TARGET_COLOR, "midleft", self.font_large)
+        text((x, 586), "[R] PLAY AGAIN", MUTED_COLOR, "midleft")
 
     def _draw_snowflake(self, x, y):
         x, y = round(x), round(y)
