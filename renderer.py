@@ -65,10 +65,17 @@ class Renderer:
             (pygame.Rect(0, 0, 10, 56), 17, (40, 110, 200)),
         ]
 
-        # initialize font
+        # fonts
+        self.font_small = pygame.font.Font(None, 20)
         self.font_normal = pygame.font.Font(None, 24)
         self.font_medium = pygame.font.Font(None, 32)
         self.font_large = pygame.font.Font(None, 48)
+        self.font_title = pygame.font.Font(None, 64)
+
+        # transparent overlay
+        self.overlay = pygame.Surface(screen.get_size())
+        self.overlay.fill((0, 0, 0))
+        self.overlay.set_alpha(OVERLAY_ALPHA)
 
     def height_to_y(self, h):
         return BAR_BOTTOM - BAR_H * (h / 100.0)
@@ -83,11 +90,21 @@ class Renderer:
         # draw barbell
         self._draw_barbell(game.left_h, game.right_h)
 
-        # draw text
-        self._draw_text((LEFT_HEIGHT_X, HEIGHT_Y), int(game.left_h),
-            TEXT_COLOR, font=self.font_medium)
-        self._draw_text((RIGHT_HEIGHT_X, HEIGHT_Y), int(game.right_h),
-            TEXT_COLOR, font=self.font_medium)
+        # hud
+        self._draw_hud(game)
+
+
+        # state
+        if game.state == STATE_READY:
+            self._draw_ready()
+        elif game.state == STATE_LIFTING:
+            self._draw_hint(game)
+        elif game.state == STATE_CHOICE:
+            self._draw_choice(game)
+        elif game.state == STATE_FAILED:
+            self._draw_failure(game)
+        elif game.state == STATE_DONE:
+            self._draw_results(game)
 
         pygame.display.flip()
 
@@ -166,6 +183,15 @@ class Renderer:
             pygame.draw.rect(self.screen, color, plate_rect)
 
 
+
+
+
+
+
+
+
+
+
     def _draw_text(self, pos, text, color,align="center",font= None, background=None):
         if not font:
             font = self.font_normal
@@ -178,3 +204,310 @@ class Renderer:
         self.screen.blit(text_surface, text_rect)
 
         return text_rect
+
+    def _draw_hud(self, game):
+        text = self._draw_text
+        medium = self.font_medium
+        large = self.font_large
+        x = HUD_MARGIN
+
+        # dividing lines
+        for y in (55, 580):
+            pygame.draw.line(
+                self.screen, HUD_LINE,
+                (x, y), (WIDTH - x, y), 2
+            )
+
+        # title
+        text(
+            (x, 29), "GIT FIT",
+            TARGET_COLOR, "midleft", large
+        )
+
+        text(
+            (WIDTH - x, 29), "AFZAL ISHRAQ",
+            TEXT_COLOR, "midright"
+        )
+
+        text(
+            (MID_X, 29),
+            f"SET {game.current_set}/{TOTAL_SETS}    "
+            f"REP {game.current_rep}/{TOTAL_REPS}",
+            TEXT_COLOR
+        )
+
+        # score
+        text(
+            (x, 92),
+            f"SAVED {game.saved_score}",
+            TARGET_COLOR, "midleft", medium
+        )
+
+        text(
+            (WIDTH - x, 92),
+            f"AT RISK {game.risk_score}",
+            RISK_COLOR, "midright", medium
+        )
+
+        # timer
+        timer_color = DANGER_COLOR if game.time_left <= 1 else TEXT_COLOR
+
+        text(
+            (MID_X, 88),
+            f"{game.time_left:.2f} s",
+            timer_color, font=large
+        )
+
+        # weight
+        text(
+            (MID_X, 125),
+            f"{game.cfg['weight']} KG",
+            MUTED_COLOR
+        )
+
+        # heights and keycaps
+        for bar, height, key in (
+                (self.progress_bar_left, game.left_h, "F"),
+                (self.progress_bar_right, game.right_h, "J"),
+        ):
+            text(
+                (bar.centerx, HEIGHT_Y),
+                f"{height:.1f}%",
+                TEXT_COLOR, font=medium
+            )
+
+            keycap = pygame.Rect(0, 0, 48, 42)
+            keycap.center = (bar.centerx, KEY_Y)
+
+            pygame.draw.rect(
+                self.screen, BAR_BORDER,
+                keycap, 2, border_radius=6
+            )
+
+            text(
+                keycap.center, key,
+                TEXT_COLOR, font=medium
+            )
+
+    def _draw_ready(self):
+        self._draw_text(
+            (MID_X, KEY_Y),
+            "HOLD F + J TO START",
+            TARGET_COLOR,
+            font=self.font_medium,
+        )
+
+        self._draw_text(
+            (MID_X, HINT_Y),
+            "Release both keys in the green zones. "
+            "Keep the bar level.",
+            MUTED_COLOR,
+        )
+
+    def _draw_lifting_hint(self, message, color):
+        self._draw_text(
+            (MID_X, KEY_Y),
+            message,
+            color,
+            font=self.font_medium,
+        )
+
+        self._draw_text(
+            (MID_X, HINT_Y),
+            "F - LEFT ARM       J - RIGHT ARM",
+            MUTED_COLOR,
+        )
+
+    def _draw_hint(self,game):
+        diff = abs(game.left_h - game.right_h)
+        if game.can_finish():
+            self._draw_lifting_hint("RELEASE NOW!",TARGET_COLOR)
+        elif diff > 0.8*game.cfg["max_diff"]:
+            self._draw_lifting_hint("BALANCE CRITICAL!",DANGER_COLOR)
+        else:
+            self._draw_lifting_hint("KEEP LIFTING",TEXT_COLOR)
+
+
+    def _draw_panel(self, title, color):
+        # dark overlay
+        self.screen.blit(self.overlay, (0, 0))
+
+        # panel rectangle
+        panel = pygame.Rect((0, 0), PANEL_SIZE)
+        panel.center = self.screen.get_rect().center
+
+        # Background
+        pygame.draw.rect(
+            self.screen,
+            PANEL_BG,
+            panel,
+        )
+
+        # Border
+        pygame.draw.rect(
+            self.screen,
+            color,
+            panel,
+            2,
+        )
+
+        # Title
+        self._draw_text(
+            (panel.centerx, panel.top + 48),
+            title,
+            color,
+            font=self.font_large
+        )
+
+        return panel
+
+    def _draw_button(self, center, text, color):
+        rect = pygame.Rect(0, 0, 260, 56)
+        rect.center = center
+
+        pygame.draw.rect(
+            self.screen,
+            color,
+            rect,
+            2,
+            border_radius=8
+        )
+
+        self._draw_text(
+            rect.center,
+            text,
+            color,
+            font=self.font_normal
+        )
+
+        return rect
+
+    def _draw_choice(self, game):
+        panel = self._draw_panel(
+            "REP COMPLETE!",
+            TARGET_COLOR
+        )
+
+        self._draw_text(
+            (panel.centerx, panel.top + 105),
+            f"+{game.cfg['reward']} GAINS",
+            TARGET_COLOR,
+            font=self.font_medium
+        )
+
+        self._draw_text(
+            (panel.centerx, panel.top + 150),
+            f"{game.risk_score} POINTS AT RISK",
+            RISK_COLOR,
+            font=self.font_medium
+        )
+
+        self._draw_text(
+            (panel.centerx, panel.top + 190),
+            "Save your gains or risk another rep?",
+            TEXT_COLOR
+        )
+
+        self._draw_button(
+            (panel.centerx - 150, panel.bottom - 70),
+            "[C] COMMIT",
+            TARGET_COLOR
+        )
+
+        self._draw_button(
+            (panel.centerx + 150, panel.bottom - 70),
+            "[SPACE] ONE MORE REP",
+            RISK_COLOR
+        )
+
+    def _draw_failure(self, game):
+        panel = self._draw_panel(
+            game.fail_reason,
+            DANGER_COLOR
+        )
+
+        self._draw_text(
+            (panel.centerx, panel.top + 105),
+            game.fail_detail,
+            TEXT_COLOR
+        )
+
+        self._draw_text(
+            (panel.centerx, panel.top + 155),
+            f"LEFT: {game.left_h:.2f}%     "
+            f"RIGHT: {game.right_h:.2f}%",
+            MUTED_COLOR
+        )
+
+        self._draw_text(
+            (panel.centerx, panel.top + 200),
+            f"SAVED GAINS: {game.saved_score}",
+            TARGET_COLOR,
+            font=self.font_medium
+        )
+
+        self._draw_button(
+            (panel.centerx, panel.bottom - 58),
+            "[SPACE] CONTINUE",
+            TEXT_COLOR
+        )
+
+    def _draw_results(self, game):
+        self.screen.fill(BG_COLOR)
+
+        self._draw_text(
+            (MID_X, 85),
+            "WORKOUT COMPLETE",
+            TARGET_COLOR,
+            font=self.font_large
+        )
+
+        self._draw_text(
+            (MID_X, 135),
+            "AFZAL ISHRAQ",
+            TEXT_COLOR,
+            font=self.font_medium
+        )
+
+        self._draw_text(
+            (MID_X, 215),
+            f"{game.saved_score} / 300",
+            RISK_COLOR,
+            font=self.font_title
+        )
+
+        pygame.draw.line(
+            self.screen,
+            HUD_LINE,
+            (200, 265),
+            (760, 265),
+            2
+        )
+
+        for i, record in enumerate(game.history):
+            self._draw_text(
+                (MID_X, 310 + i * 42),
+                record,
+                TEXT_COLOR
+            )
+
+        pygame.draw.line(
+            self.screen,
+            HUD_LINE,
+            (200, 445),
+            (760, 445),
+            2
+        )
+
+        self._draw_text(
+            (MID_X, 500),
+            "MERRY CHRISTMAS!",
+            TARGET_COLOR,
+            font=self.font_large
+        )
+
+        self._draw_text(
+            (MID_X, 565),
+            "[R] PLAY AGAIN",
+            MUTED_COLOR
+        )

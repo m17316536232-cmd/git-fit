@@ -137,10 +137,7 @@ class Game:
         min_h = self.cfg["min_h"]
         end_diff = self.cfg["end_diff"]
         diff = abs(self.left_h - self.right_h)
-        success = True
-
-        if (self.left_h < min_h or self.right_h < min_h) or (diff > end_diff):
-            success = False
+        success = self.can_finish()
 
         if self.finish_cushion >= FINISH_CUSHION:
             if self.left_h < min_h or self.right_h < min_h:
@@ -166,6 +163,12 @@ class Game:
                 self.start_next_set()
             else:
                 self.state = STATE_CHOICE
+
+    def can_finish(self):
+        min_h = self.cfg["min_h"]
+        end_diff = self.cfg["end_diff"]
+        diff = abs(self.left_h - self.right_h)
+        return not((self.left_h < min_h or self.right_h < min_h) or (diff > end_diff))
 
     def _fail(self, reason, detail):
         self.fail_reason = reason
